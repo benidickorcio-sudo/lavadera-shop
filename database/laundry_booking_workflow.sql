@@ -28,6 +28,38 @@ ALTER TABLE washing_machines
     ADD COLUMN IF NOT EXISTS cycle_finished_at DATETIME NULL,
     ADD COLUMN IF NOT EXISTS estimated_cycle_minutes SMALLINT UNSIGNED NULL;
 
+-- Idempotent service seeding: INSERT ... ON DUPLICATE KEY UPDATE so repeated deploys are safe.
+INSERT INTO services (service_id, service_name, laundry_category, price, pricing_unit, description, is_active, estimated_time_minutes)
+VALUES
+    (1, 'Wash, Dry and Fold', 'clothes_pillowcases', 190.00, 'per_7kg', 'Clothes and thin pillowcases', 1, NULL),
+    (2, 'Wash, Dry and Fold', 'blankets_comforters_bedcovers', 190.00, 'per_5kg', 'Blankets, comforters, and thin bed covers', 1, NULL),
+    (3, 'Wash and Dry', 'clothes_pillowcases', 160.00, 'per_7kg', 'Clothes and thin pillowcases', 1, NULL),
+    (4, 'Wash and Dry', 'blankets_comforters_bedcovers', 160.00, 'per_5kg', 'Blankets, comforters, and thin bed covers', 1, NULL),
+    (5, 'Dry Only', NULL, 25.00, 'per_kg', 'Clothes, pillowcases, blankets, and bed covers', 1, NULL)
+ON DUPLICATE KEY UPDATE
+    price = VALUES(price),
+    pricing_unit = VALUES(pricing_unit),
+    description = VALUES(description),
+    is_active = VALUES(is_active),
+    estimated_time_minutes = VALUES(estimated_time_minutes);
+
+-- Idempotent add-on seeding. Extra Dry, Extra Ariel, Extra Downy are active.
+-- The manual Pickup and Delivery add-on (addon_id 4) is set to inactive
+-- so it won't double-charge with the automatic +₱30 Delivery fee in confirm-weight.
+INSERT INTO service_addons (addon_id, addon_name, price, is_active)
+VALUES
+    (1, 'Extra Dry', 25.00, 1),
+    (2, 'Extra Ariel', 20.00, 1),
+    (3, 'Extra Downy', 20.00, 1),
+    (4, 'Pickup and Delivery', 30.00, 0)
+ON DUPLICATE KEY UPDATE
+    price = VALUES(price),
+    is_active = VALUES(is_active);
+
+-- Synchronise physical units across all machines.
+UPDATE washing_machines SET machine_type='Washer/Dryer';
+
+-- Pull service metadata into existing orders so the new price/unit columns are populated.
 UPDATE laundry_orders o
 JOIN services s ON s.service_id=o.service_id
 LEFT JOIN washing_machines m ON m.machine_id=o.machine_id
@@ -45,47 +77,26 @@ UPDATE laundry_orders SET dryer_machine_id=washer_machine_id
 WHERE needs_washer=1 AND needs_dryer=1 AND washer_machine_id IS NOT NULL;
 UPDATE laundry_orders SET machine_id=COALESCE(washer_machine_id,dryer_machine_id)
 WHERE washer_machine_id IS NOT NULL OR dryer_machine_id IS NOT NULL;
+
+-- Initialise queue lanes.
 UPDATE laundry_orders SET queue_lane='Machine'
 WHERE queue_position IS NOT NULL;
 UPDATE laundry_orders SET queue_lane=CONCAT('Machine:',machine_id)
 WHERE machine_id IS NOT NULL AND order_status NOT IN ('Completed','Cancelled');
+
+-- Assign queue positions by created_at ordering per machine.
+CREATE TEMPORARY TABLE IF NOT EXISTS queue_rank
+SELECT order_id, ROW_NUMBER() OVER (PARTITION BY machine_id ORDER BY created_at,order_id) queue_rank
+FROM laundry_orders
+WHERE machine_id IS NOT NULL AND order_status NOT IN ('Completed','Cancelled');
+
 UPDATE laundry_orders o
-JOIN (
-    SELECT order_id, ROW_NUMBER() OVER (PARTITION BY machine_id ORDER BY created_at,order_id) queue_rank
-    FROM laundry_orders
-    WHERE machine_id IS NOT NULL AND order_status NOT IN ('Completed','Cancelled')
-) ranked ON ranked.order_id=o.order_id
-SET o.queue_position=ranked.queue_rank;
+JOIN queue_rank r ON r.order_id=o.order_id
+SET o.queue_position=r.queue_rank;
+
 UPDATE washing_machines m
 SET m.status='Available',m.cycle_started_at=NULL,m.cycle_finished_at=NULL
 WHERE m.status='In Use' AND NOT EXISTS (
     SELECT 1 FROM laundry_orders o
     WHERE o.machine_id=m.machine_id AND o.order_status IN ('Washing','Drying')
 );
-
--- Match the origin/main weight-based service rates.
-UPDATE services SET price=190.00,pricing_unit='per_7kg'
-WHERE service_name='Wash, Dry and Fold' AND laundry_category='clothes_pillowcases';
-UPDATE services SET price=190.00,pricing_unit='per_5kg'
-WHERE service_name='Wash, Dry and Fold' AND laundry_category='blankets_comforters_bedcovers';
-UPDATE services SET price=160.00,pricing_unit='per_7kg'
-WHERE service_name='Wash and Dry' AND laundry_category='clothes_pillowcases';
-UPDATE services SET price=160.00,pricing_unit='per_5kg'
-WHERE service_name='Wash and Dry' AND laundry_category='blankets_comforters_bedcovers';
-UPDATE services SET price=25.00,pricing_unit='per_kg'
-WHERE service_name='Dry Only';
-
-CREATE TABLE IF NOT EXISTS laundry_order_addons (
-    order_addon_id INT(11) NOT NULL AUTO_INCREMENT,
-    order_id INT(11) NOT NULL,
-    addon_id INT(11) NULL,
-    addon_name VARCHAR(120) NOT NULL,
-    price DECIMAL(10,2) NOT NULL,
-    PRIMARY KEY (order_addon_id),
-    KEY idx_laundry_order_addons_order (order_id),
-    CONSTRAINT fk_laundry_order_addons_order FOREIGN KEY (order_id) REFERENCES laundry_orders(order_id) ON DELETE CASCADE,
-    CONSTRAINT fk_laundry_order_addons_addon FOREIGN KEY (addon_id) REFERENCES service_addons(addon_id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- Keep the original numbered machine names consistently across deployments.
-UPDATE washing_machines SET machine_name=CONCAT('Machine ',LPAD(machine_id,2,'0')) WHERE machine_id BETWEEN 1 AND 4;
