@@ -1,6 +1,5 @@
 #include <HTTPClient.h>
 #include <WiFi.h>
-#include "secrets.h"
 
 // One ESP32 reads one digital vibration sensor per machine.
 // Change these GPIOs to match the actual wiring. The sensor modules below
@@ -10,6 +9,10 @@ const uint8_t machineIds[machineCount] = {1, 2, 3, 4};
 const uint8_t vibrationPins[machineCount] = {25, 26, 27, 32};
 const bool vibrationIsLow = true;
 
+const char* ssid = "INFINIX NOTE 12";
+const char* password = "12345678";
+const char* telemetryUrl = "https://lavadera.shop/api/telemetry";
+const char* deviceApiKey = "machine-1";
 
 const unsigned long debounceMs = 10;
 const unsigned long vibrationStopMs = 1500;
