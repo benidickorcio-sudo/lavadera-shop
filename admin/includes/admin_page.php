@@ -346,6 +346,7 @@
                                     </div>
                                 <?php endif ?>
                             </td>
+<<<<<<< HEAD
                             <td class="text-nowrap">
                                 <?php if (!empty($row['feedback_rating']) && $row['feedback_rating'] > 0): ?>
                                     <div class="feedback-stars"><?= str_repeat('★', (int)$row['feedback_rating']) . str_repeat('☆', 5 - (int)$row['feedback_rating']) ?></div>
@@ -354,6 +355,16 @@
                                     <span class="text-muted small">Awaiting customer rating</span>
                                 <?php else: ?>
                                     <span class="text-muted small">No rating</span>
+=======
+                            <td class="text-nowrap admin-feedback-cell">
+                                <?php if (!empty($row['feedback_rating'])): ?>
+                                    <strong class="text-warning" aria-label="<?= (int)$row['feedback_rating'] ?> out of 5 stars"><?= str_repeat('★',(int)$row['feedback_rating']) ?><span class="text-muted"><?= str_repeat('☆',5-(int)$row['feedback_rating']) ?></span></strong>
+                                    <small class="d-block"><?= (int)$row['feedback_rating'] ?> / 5</small>
+                                    <?php if (!empty($row['feedback_comment'])): ?><small class="d-block text-muted admin-feedback-comment"><?= admin_e($row['feedback_comment']) ?></small><?php endif ?>
+                                    <?php if (!empty($row['feedback_at'])): ?><small class="d-block text-muted"><?= admin_e(date('M j, Y g:i A',strtotime($row['feedback_at']))) ?></small><?php endif ?>
+                                <?php else: ?>
+                                    <small class="text-muted">No review yet</small>
+>>>>>>> 0b2b5a8d10f492146ed0afd94847f272a44947af
                                 <?php endif ?>
                             </td>
                         </tr>
