@@ -94,7 +94,9 @@ try {
                 $s->bind_param('i', $id);
                 $s->execute();
                 $addonTotal = (float) $s->get_result()->fetch_assoc()['total'];
-                $total = round($baseTotal + $addonTotal, 2);
+                // Add delivery fee if method is Delivery
+                $deliveryFee = $order['delivery_method'] === 'Delivery' ? 30.00 : 0.00;
+                $total = round($baseTotal + $addonTotal + $deliveryFee, 2);
 
                 $s = $db->prepare("UPDATE laundry_orders SET weight_load = ?, total_price = ?, order_status = 'Confirmed', confirmed_at = NOW() WHERE order_id = ?");
                 $s->bind_param('ddi', $weight, $total, $id);

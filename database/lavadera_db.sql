@@ -120,10 +120,10 @@ CREATE TABLE IF NOT EXISTS `services` (
 --
 
 INSERT INTO `services` (`service_id`, `service_name`, `laundry_category`, `price`, `pricing_unit`, `description`, `is_active`, `created_at`) VALUES
-(1, 'Wash, Dry and Fold', 'clothes_pillowcases', 60.00, 'per_kg', 'Clothes and thin pillowcases', 1, '2026-10-24 07:03:22'),
-(2, 'Wash, Dry and Fold', 'blankets_comforters_bedcovers', 70.00, 'per_kg', 'Blankets, comforters, and thin bed covers', 1, '2026-10-24 07:03:22'),
-(3, 'Wash and Dry', 'clothes_pillowcases', 50.00, 'per_kg', 'Clothes and thin pillowcases', 1, '2026-10-24 07:03:22'),
-(4, 'Wash and Dry', 'blankets_comforters_bedcovers', 60.00, 'per_kg', 'Blankets, comforters, and thin bed covers', 1, '2026-10-24 07:03:22'),
+(1, 'Wash, Dry and Fold', 'clothes_pillowcases', 190.00, 'per_7kg', 'Clothes and thin pillowcases', 1, '2026-10-24 07:03:22'),
+(2, 'Wash, Dry and Fold', 'blankets_comforters_bedcovers', 190.00, 'per_5kg', 'Blankets, comforters, and thin bed covers', 1, '2026-10-24 07:03:22'),
+(3, 'Wash and Dry', 'clothes_pillowcases', 160.00, 'per_7kg', 'Clothes and thin pillowcases', 1, '2026-10-24 07:03:22'),
+(4, 'Wash and Dry', 'blankets_comforters_bedcovers', 160.00, 'per_5kg', 'Blankets, comforters, and thin bed covers', 1, '2026-10-24 07:03:22'),
 (5, 'Dry Only', NULL, 25.00, 'per_kg', 'Clothes, pillowcases, blankets, and bed covers', 1, '2026-10-24 07:03:22');
 -- --------------------------------------------------------
 

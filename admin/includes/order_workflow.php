@@ -45,9 +45,61 @@ function lavadera_sanitize_request(?string $request):?string{
     return mb_substr($clean,0,500);
 }
 
+function lavadera_calculate_order_total(float $weightLoad, string $pricingUnit, array $addons, bool $isDelivery): array{
+    // Calculate base price based on weight and pricing unit
+    if($pricingUnit==='per_5kg'||$pricingUnit==='per_7kg'){
+        $kilos=$pricingUnit==='per_5kg'?5:7;
+        $unitPrice=$pricingUnit==='per_5kg'?190.00/5:190.00/7; // ₱38/kg or ₱27.14/kg
+        $packs=max(1,ceil($weightLoad/$kilos));
+        $basePrice=round($packs*$unitPrice,2);
+        $formula=$packs.' x '.number_format($unitPrice,2).' per '.$kilos.' kg';
+    }else{
+        $unitPrice=$pricingUnit==='per_7kg'?190.00/7:($pricingUnit==='per_5kg'?190.00/5:25.00);
+        $basePrice=round($weightLoad*$unitPrice,2);
+        $formula=$weightLoad.' kg x '.number_format($unitPrice,2).'/kg';
+    }
+
+    $addonTotal=array_sum(array_map('floatval', $addons));
+    $deliveryFee=$isDelivery?30.00:0.00;
+    $total=round($basePrice+$addonTotal+$deliveryFee,2);
+
+    return ['basePrice'=>$basePrice,'addonTotal'=>$addonTotal,'deliveryFee'=>$deliveryFee,'total'=>$total,'formula'=>$formula];
+}
+
 function lavadera_is_weight_locked(?string $status):bool{
     $locked=['Washing Done','Done Washing','Drying','Ready for Pickup','Out for Delivery','Completed','Cancelled'];
     return in_array((string)$status,$locked,true);
+}
+
+function lavadera_order_is_due(array $order):bool{
+    $scheduled=$order['scheduled_at']??null;
+    // Due if no scheduled time, or scheduled time has passed
+    if(is_null($scheduled))return true;
+    $now=new DateTime('CURRENT_TIMESTAMP');
+    $scheduledTime=new DateTime($scheduled);
+    return $scheduledTime<=$now;
+}
+
+function lavadera_next_due_order(mysqli $db,string $machineType='Washer/Dryer'):?array{
+    lavadera_synchronize_machine_statuses($db);
+    $machines=$db->query("SELECT machine_id,machine_name FROM washing_machines WHERE status='Available' ORDER BY machine_id FOR UPDATE")->fetch_all(MYSQLI_ASSOC);
+    $best=null;
+    foreach($machines as $machine){
+        $id=(int)$machine['machine_id'];
+        // Get all orders on this machine, prioritize due orders
+        $orders=$db->query("SELECT order_id,order_status,scheduled_at,created_at FROM laundry_orders WHERE machine_id=? AND order_status NOT IN ('Completed','Cancelled') ORDER BY created_at,order_id FOR UPDATE",$id)->fetch_all(MYSQLI_ASSOC);
+        foreach($orders as $order){
+            if(lavadera_order_is_due($order)){
+                $best=$machine;
+                break 2; // Found a due order on this machine
+            }
+        }
+        // If no due order yet, keep the earliest created order as fallback
+        if($best===null&&count($orders)>0){
+            $best=$machine;
+        }
+    }
+    return $best;
 }
 
 function lavadera_update_order_weight(mysqli $db,int $orderId,float $weightLoad):bool{

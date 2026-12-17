@@ -63,14 +63,14 @@ WHERE m.status='In Use' AND NOT EXISTS (
     WHERE o.machine_id=m.machine_id AND o.order_status IN ('Washing','Drying')
 );
 
--- Match the current Lavadera weight-based service rates.
-UPDATE services SET price=60.00,pricing_unit='per_kg'
+-- Match the origin/main weight-based service rates.
+UPDATE services SET price=190.00,pricing_unit='per_7kg'
 WHERE service_name='Wash, Dry and Fold' AND laundry_category='clothes_pillowcases';
-UPDATE services SET price=70.00,pricing_unit='per_kg'
+UPDATE services SET price=190.00,pricing_unit='per_5kg'
 WHERE service_name='Wash, Dry and Fold' AND laundry_category='blankets_comforters_bedcovers';
-UPDATE services SET price=50.00,pricing_unit='per_kg'
+UPDATE services SET price=160.00,pricing_unit='per_7kg'
 WHERE service_name='Wash and Dry' AND laundry_category='clothes_pillowcases';
-UPDATE services SET price=60.00,pricing_unit='per_kg'
+UPDATE services SET price=160.00,pricing_unit='per_5kg'
 WHERE service_name='Wash and Dry' AND laundry_category='blankets_comforters_bedcovers';
 UPDATE services SET price=25.00,pricing_unit='per_kg'
 WHERE service_name='Dry Only';

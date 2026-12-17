@@ -103,8 +103,13 @@ function priceBreakdown(){
     }
     const chosen=selectedAddons();
     const addonTotal=chosen.reduce((sum,addon)=>sum+(Number(addon.price)||0),0);
-    return {service,weight,basePrice,addonTotal,total:basePrice+addonTotal,formula,addons:chosen};
+    // Add delivery fee if Delivery method is selected
+    const deliveryMethod=document.querySelector('[name="delivery_method"]:checked')?.value||'Pickup';
+    const deliveryFee=deliveryMethod==='Delivery'?30.00:0.00;
+    const total=round2(basePrice+addonTotal+deliveryFee);
+    return {service,weight,basePrice,addonTotal,deliveryFee,total:basePrice+addonTotal+deliveryFee,formula,addons:chosen};
 }
+function round2(num){return Math.round(num*100)/100;}
 function renderReview(){
     const breakdown=priceBreakdown();
     const service=selectedService();
@@ -124,6 +129,7 @@ function renderReview(){
     if(breakdown){
         lines.push(`<p><strong>Estimated base price:</strong> ${money(breakdown.basePrice)} <small class="text-body-secondary">(${escapeHtml(breakdown.formula)})</small></p>`);
         if(breakdown.addonTotal>0)lines.push(`<p><strong>Add-ons:</strong> ${money(breakdown.addonTotal)}</p>`);
+        if(breakdown.deliveryFee>0)lines.push(`<p><strong>Delivery fee:</strong> ${money(breakdown.deliveryFee)}</p>`);
         if(breakdown.weight>0)lines.push(`<p><strong>Estimated total:</strong> ${money(breakdown.total)}</p>`);
         else lines.push('<p class="booking-review-note">Enter the weight in kilograms above to auto-compute the price.</p>');
     }
