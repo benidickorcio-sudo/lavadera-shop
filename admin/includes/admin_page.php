@@ -95,7 +95,7 @@
             </section>
             <section class="admin-card table-card customer-table-card">
                 <div class="table-responsive"><table class="table admin-table customer-table mb-0">
-                    <thead><tr><th>Customer Name</th><th>Contact Information</th><th>Total Orders</th><th>Total Spent</th><th>Status</th></tr></thead>
+                    <thead><tr><th>Customer Name</th><th>Contact Information</th><th>Total Orders</th><th>Total Spents</th><th>Status</th></tr></thead>
                     <tbody>
                     <?php if ($rows === []): ?><tr><td colspan="5" class="empty-row">No registered customers yet.</td></tr><?php endif ?>
                     <?php foreach ($rows as $customer): $custActive = (int)$customer['is_active'] === 1; ?>
