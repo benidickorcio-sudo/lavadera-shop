@@ -57,7 +57,7 @@ function build_period_buckets(
         $start       = sprintf('%04d-%02d-01 00:00:00', $year, $month);
         $end         = date('Y-m-d 00:00:00', strtotime($start . ' +1 month'));
         $expr        = 'CEIL(DAYOFMONTH(created_at) / 7)';
-        $daysInMonth = (int) cal_days_in_month(CAL_GREGORIAN, $month, $year);
+        $daysInMonth = (int) date('t', strtotime($start));
         $weekCount   = (int) ceil($daysInMonth / 7);
         $buckets     = [];
 
