@@ -9,11 +9,10 @@ if (($_GET['action'] ?? '') === 'machine-statuses' && $_SERVER['REQUEST_METHOD']
     header('Cache-Control: no-store, no-cache, must-revalidate');
 
     try {
-        $sql = "SELECT machine_id, status, cycle_finished_at, cycle_started_at, estimated_cycle_minutes, sensor_vibration_active, sensor_last_seen_at,
-                (SELECT COUNT(*) FROM laundry_orders o WHERE o.machine_id = washing_machines.machine_id AND o.order_status NOT IN ('Completed','Cancelled')) reservation_count,
+        $sql = "SELECT machine_id, status, cycle_finished_at, cycle_started_at, estimated_cycle_minutes,
                 CASE
-                    WHEN machine_id BETWEEN 1 AND 4 AND sensor_last_seen_at >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 20 SECOND) THEN 'Online'
-                    WHEN machine_id BETWEEN 1 AND 4 THEN 'Offline'
+                    WHEN machine_id = 1 AND sensor_last_seen_at >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 45 SECOND) THEN 'Online'
+                    WHEN machine_id = 1 THEN 'Offline'
                     ELSE NULL
                 END sensor_connection
                 FROM washing_machines
@@ -42,6 +41,7 @@ $redirect = 'dashboard';
 
 try {
     if ($action === 'order-workflow') {
+        $redirect = 'orders';
         $id = (int) ($_POST['order_id'] ?? 0);
         $workflow = (string) ($_POST['workflow_action'] ?? '');
 
@@ -108,25 +108,6 @@ try {
                 $wasQueued = !empty($order['queue_position']);
                 $ready = $order['delivery_method'] === 'Delivery' ? 'Ready for Delivery' : 'Ready for Pickup';
 
-                if (in_array($next, ['Washing','Drying'], true) && !empty($order['machine_id'])) {
-                    $machineId = (int)$order['machine_id'];
-                    $machineState = $db->prepare('SELECT status FROM washing_machines WHERE machine_id=? FOR UPDATE');
-                    $machineState->bind_param('i', $machineId);
-                    $machineState->execute();
-                    $machineStatus = (string)($machineState->get_result()->fetch_assoc()['status'] ?? '');
-                    if ($machineStatus === 'Maintenance') {
-                        throw new DomainException('The assigned machine is under maintenance. Choose another machine in Machine Management.');
-                    }
-                    // The machine running this order's own cycle is legitimately "In Use"; only block when another active order is ahead in the reservation queue.
-                    $head = $db->prepare("SELECT order_id FROM laundry_orders WHERE machine_id=? AND order_status NOT IN ('Completed','Cancelled') ORDER BY created_at,order_id LIMIT 1 FOR UPDATE");
-                    $head->bind_param('i', $machineId);
-                    $head->execute();
-                    $headOrderId = (int)($head->get_result()->fetch_assoc()['order_id'] ?? 0);
-                    if ($headOrderId > 0 && $headOrderId !== $id) {
-                        throw new DomainException('This reservation is waiting behind an earlier booking on its assigned machine.');
-                    }
-                }
-
                 $allowedNext = match ($current) {
                     'Confirmed' => (int) $order['needs_washer'] === 1 ? ['Washing'] : ['Drying'],
                     'Washing' => (int) $order['needs_dryer'] === 1 ? ['Drying'] : ((int) $order['needs_folding'] === 1 ? ['Folding'] : [$ready]),
@@ -149,6 +130,7 @@ try {
                 }
 
                 $waitForDryer = $current === 'Washing' && $next === 'Drying' && empty($order['dryer_machine_id']);
+                $allInOne = !empty($order['washer_machine_id']) && (int)$order['washer_machine_id'] === (int)($order['dryer_machine_id'] ?? 0);
                 $requiredAssignment = match ($next) {
                     'Washing' => 'washer_machine_id',
                     'Drying' => 'dryer_machine_id',
@@ -159,8 +141,7 @@ try {
                     throw new DomainException('The required machine is not available yet. Set an available machine in Machine Management, then try again.');
                 }
 
-                $sameCombinedMachine = !empty($order['washer_machine_id']) && (int)$order['washer_machine_id'] === (int)($order['dryer_machine_id'] ?? 0);
-                $releaseWasher = $waitForDryer || (in_array($next, ['Drying', 'Folding', 'Ready for Pickup', 'Ready for Delivery', 'Completed', 'Cancelled'], true) && !($sameCombinedMachine && $next === 'Drying'));
+                $releaseWasher = !$allInOne && ($waitForDryer || in_array($next, ['Drying', 'Folding', 'Ready for Pickup', 'Ready for Delivery', 'Completed', 'Cancelled'], true));
                 $releaseDryer = in_array($next, ['Folding', 'Ready for Pickup', 'Ready for Delivery', 'Completed', 'Cancelled'], true);
                 $freed = false;
 
@@ -170,19 +151,14 @@ try {
                         continue;
                     }
 
-                    if (in_array($current, ['Washing','Drying'], true)) {
-                        $s = $db->prepare("UPDATE washing_machines SET status = 'Available', cycle_started_at = NULL, cycle_finished_at = NULL WHERE machine_id = ? AND status = 'In Use'");
-                        $s->bind_param('i', $machineId);
-                        $s->execute();
-                        $freed = $freed || $s->affected_rows > 0;
-                    }
+                    $s = $db->prepare("UPDATE washing_machines SET status = 'Available', cycle_started_at = NULL, cycle_finished_at = NULL WHERE machine_id = ? AND status = 'In Use'");
+                    $s->bind_param('i', $machineId);
+                    $s->execute();
+                    $freed = $freed || $s->affected_rows > 0;
                 }
 
-                $machineReleased = $releaseWasher || $releaseDryer;
-                $startingCycle = in_array($next, ['Washing', 'Drying'], true);
-                $clearQueue = $machineReleased || $startingCycle;
-                $queueLane = $clearQueue ? null : ($order['queue_lane'] ?? null);
-                $queuePosition = $clearQueue ? null : ($order['queue_position'] === null ? null : (int)$order['queue_position']);
+                $queueLane = null;
+                $queuePosition = null;
 
                 if ($waitForDryer) {
                     $next = 'Waiting for Dryer';
@@ -244,8 +220,6 @@ try {
                 throw $e;
             }
         }
-
-        $redirect = 'orders';
     } elseif ($action === 'service-save') {
         $column = $db->query("SHOW COLUMNS FROM services LIKE 'estimated_time_minutes'");
         if ($column->num_rows === 0) {
@@ -309,39 +283,15 @@ try {
 
         if ($id > 0 && in_array($v, ['Available', 'In Use', 'Maintenance'], true)) {
             $db->begin_transaction();
-            $startError = null;
-            if ($v === 'In Use') {
-                $s = $db->prepare("SELECT order_id,order_status,needs_washer,needs_dryer,total_price FROM laundry_orders WHERE machine_id=? AND order_status NOT IN ('Completed','Cancelled') ORDER BY created_at,order_id LIMIT 1 FOR UPDATE");
-                $s->bind_param('i', $id);
-                $s->execute();
-                $headOrder = $s->get_result()->fetch_assoc();
-                if ($headOrder && $headOrder['order_status'] === 'Pending') {
-                    $startError = 'This machine is reserved for a booking that still needs its weight and price confirmed.';
-                } elseif ($headOrder && $headOrder['total_price'] === null) {
-                    $startError = 'Confirm the reservation weight and price before starting its machine cycle.';
-                } elseif ($headOrder && $headOrder['order_status'] === 'Confirmed') {
-                    $nextStage = (int)$headOrder['needs_washer'] === 1 ? 'Washing' : 'Drying';
-                    $orderId = (int)$headOrder['order_id'];
-                    $s = $db->prepare('UPDATE laundry_orders SET order_status=? WHERE order_id=?');
-                    $s->bind_param('si', $nextStage, $orderId);
-                    $s->execute();
-                }
-            }
-            if ($startError !== null) {
-                $db->rollback();
-                $_SESSION['message'] = $startError;
-            } else {
             $s = $db->prepare("UPDATE washing_machines SET status = ?, cycle_started_at = CASE WHEN ? = 'In Use' THEN CURRENT_TIMESTAMP WHEN ? = 'Available' THEN NULL ELSE cycle_started_at END, cycle_finished_at = CASE WHEN ? IN ('In Use', 'Available') THEN NULL ELSE cycle_finished_at END WHERE machine_id = ?");
             $s->bind_param('ssssi', $v, $v, $v, $v, $id);
             $s->execute();
 
             if ($v === 'Available') {
-                lavadera_resequence_queues($db);
                 lavadera_assign_queued_orders($db);
             }
 
             $db->commit();
-            }
         }
 
         $redirect = 'machines';
@@ -364,21 +314,14 @@ try {
         $s->execute();
         $redirect = 'machines';
     } elseif ($action === 'machine-save') {
-        $id = (int) ($_POST['machine_id'] ?? 0);
         $n = trim((string) ($_POST['machine_name'] ?? ''));
-        $t = 'Washer/Dryer';
-        $v = in_array($_POST['status'] ?? '', ['Available', 'In Use', 'Maintenance'], true) ? $_POST['status'] : 'Available';
+        $t = in_array($_POST['machine_type'] ?? '', ['Washer', 'Dryer', 'Washer-Dryer'], true) ? $_POST['machine_type'] : 'Washer';
+        $v = in_array($_POST['status'] ?? '', ['Available', 'Maintenance'], true) ? $_POST['status'] : 'Available';
 
         if ($n !== '') {
             $db->begin_transaction();
-            if ($id > 0) {
-                $s = $db->prepare('UPDATE washing_machines SET machine_name = ?, machine_type = ? WHERE machine_id = ?');
-                $s->bind_param('ssi', $n, $t, $id);
-            } else {
-                $v = in_array($_POST['status'] ?? '', ['Available', 'Maintenance'], true) ? $_POST['status'] : 'Available';
-                $s = $db->prepare('INSERT INTO washing_machines(machine_name, machine_type, status) VALUES(?, ?, ?)');
-                $s->bind_param('sss', $n, $t, $v);
-            }
+            $s = $db->prepare('INSERT INTO washing_machines(machine_name, machine_type, status) VALUES(?, ?, ?)');
+            $s->bind_param('sss', $n, $t, $v);
             $s->execute();
 
             if ($v === 'Available') {
