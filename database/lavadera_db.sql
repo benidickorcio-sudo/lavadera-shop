@@ -223,10 +223,10 @@ CREATE TABLE IF NOT EXISTS `washing_machines` (
 --
 
 INSERT INTO `washing_machines` (`machine_id`, `machine_name`, `machine_type`, `status`, `picture`, `created_at`, `sensor_last_seen_at`, `sensor_vibration_active`, `cycle_started_at`, `cycle_finished_at`, `estimated_cycle_minutes`) VALUES
-(1, 'Beko 01', 'Washer', 'Available', 'img/machine.png', '2026-11-27 12:01:07', '2026-12-02 17:07:02', 0, NULL, NULL, NULL),
-(2, 'Beko 02', 'Washer', 'Available', 'img/machine.png', '2026-11-27 12:01:07', NULL, 0, NULL, NULL, NULL),
-(3, 'Beko 03', 'Dryer', 'Available', 'img/machine.png', '2026-11-27 12:01:07', NULL, 0, NULL, NULL, NULL),
-(4, 'Beko 04', 'Dryer', 'Available', 'img/machine.png', '2026-11-27 12:01:07', NULL, 0, NULL, NULL, NULL);
+(1, 'Machine 01', 'Washer', 'Available', 'img/machine.png', '2026-11-27 12:01:07', '2026-12-02 17:07:02', 0, NULL, NULL, NULL),
+(2, 'Machine 02', 'Washer', 'Available', 'img/machine.png', '2026-11-27 12:01:07', NULL, 0, NULL, NULL, NULL),
+(3, 'Machine 03', 'Dryer', 'Available', 'img/machine.png', '2026-11-27 12:01:07', NULL, 0, NULL, NULL, NULL),
+(4, 'Machine 04', 'Dryer', 'Available', 'img/machine.png', '2026-11-27 12:01:07', NULL, 0, NULL, NULL, NULL);
 
 --
 -- Indexes for dumped tables
