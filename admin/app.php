@@ -161,6 +161,7 @@ try {
                 o.queue_lane,
                 o.queue_position,
                 o.confirmed_at,
+                o.scheduled_at,
                 u.full_name,
                 s.service_name,
                 s.price service_price,
@@ -168,7 +169,9 @@ try {
                 COALESCE(oa.addon_names, '') addon_names,
                 COALESCE(oa.addon_total, 0) addon_total,
                 wm.machine_name washer_name,
-                dm.machine_name dryer_name
+                dm.machine_name dryer_name,
+                o.feedback_rating,
+                o.feedback_comment
             FROM laundry_orders o
             LEFT JOIN users u ON u.user_id = o.user_id
             LEFT JOIN services s ON s.service_id = o.service_id

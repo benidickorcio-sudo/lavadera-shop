@@ -201,7 +201,7 @@
             <?php if ($message=session()->getFlashdata('message')): ?><div class="alert alert-info alert-dismissible fade show admin-alert" role="status"><?=admin_e($message)?><button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button></div><?php endif ?>
             <section class="admin-card table-card"><div class="table-card-heading"><div><h2>Laundry Bookings &amp; Tracking</h2><p class="page-subtitle mb-0">Weigh each arrival, confirm its price, then move it through the service stages.</p><p class="page-subtitle mb-0" id="admin-orders-live-status" role="status" aria-live="polite">Order list updates automatically every second.</p></div></div>
                 <div class="table-responsive"><table class="table admin-table align-middle mb-0 admin-order-workflow-table"><thead><tr><th>Booking</th><th>Status</th><th>Service &amp; add-ons</th><th>Pickup / delivery</th><th>Machines / queue</th><th>Weight (kg)</th><th>Price update</th><th>Processing stage</th><th>Rating &amp; Feedback</th></tr></thead><tbody id="adminOrdersBody">
-                    <?php if($orders===[]): ?><tr><td colspan="8" class="empty-row">No customer bookings yet.</td></tr><?php endif ?>
+                    <?php if($orders===[]): ?><tr><td colspan="9" class="empty-row">No customer bookings yet.</td></tr><?php endif ?>
                     <?php foreach($orders as $row):
                         $orderId=(int)$row['order_id'];
                         $current=(string)$row['order_status'];
@@ -216,12 +216,12 @@
                             default=>[]
                         };
                         $nextStage=$nextOptions[0]??null;
-                        $nextButtonLabel=match($nextStage){
+                        $nextButtonLabel=match($current){
+                            'Confirmed'=>(int)$row['needs_washer']===1?'Start washing':'Start drying',
                             'Washing'=>'Done washing',
                             'Drying'=>'Done drying',
                             'Folding'=>'Done folding',
-                            'Ready for Pickup','Ready for Delivery'=>'Done',
-                            'Completed'=>'Done',
+                            'Ready for Pickup','Ready for Delivery'=>'Mark completed',
                             default=>'Done'
                         };
                         $canCancel=!$isClosed;
@@ -344,6 +344,16 @@
                                             </form>
                                         <?php endif ?>
                                     </div>
+                                <?php endif ?>
+                            </td>
+                            <td class="text-nowrap">
+                                <?php if (!empty($row['feedback_rating']) && $row['feedback_rating'] > 0): ?>
+                                    <div class="feedback-stars"><?= str_repeat('★', (int)$row['feedback_rating']) . str_repeat('☆', 5 - (int)$row['feedback_rating']) ?></div>
+                                    <?php if (!empty($row['feedback_comment'])): ?><p class="feedback-comment small text-muted"><?= admin_e($row['feedback_comment']) ?></p><?php endif ?>
+                                <?php elseif ($current === 'Completed'): ?>
+                                    <span class="text-muted small">Awaiting customer rating</span>
+                                <?php else: ?>
+                                    <span class="text-muted small">No rating</span>
                                 <?php endif ?>
                             </td>
                         </tr>

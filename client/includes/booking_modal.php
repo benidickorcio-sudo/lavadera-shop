@@ -59,41 +59,48 @@
                                 <label>Landmark<input class="form-control" id="delivery-landmark" maxlength="160" placeholder="Optional"></label>
                             </div>
                         </div>
-                        <div class="scheduling-field" style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: center;">
-                            <label class="form-label small">Preferred Date</label>
-                            <input type="date" id="sched-date" name="sched_date" class="form-control form-control-sm" min="<?= date('Y-m-d') ?>" required>
-                            <div class="time-picker-trigger" id="time-picker-trigger">
-                                <span class="time-display"><i class="bi bi-clock me-1"></i><span id="display-time">00:00 AM</span></span>
+                        <div class="scheduling-grid">
+                            <div class="scheduling-field-group">
+                                <label class="form-label small" for="sched-date">Preferred Date</label>
+                                <input type="date" id="sched-date" name="sched_date" class="form-control form-control-sm" min="<?= date('Y-m-d') ?>" required>
+                            </div>
+                            <div class="scheduling-field-group">
+                                <label class="form-label small" for="time-picker-trigger">Preferred Time</label>
+                                <button type="button" class="time-picker-trigger" id="time-picker-trigger" aria-haspopup="dialog" aria-expanded="false">
+                                    <span class="time-display"><i class="bi bi-clock me-1" aria-hidden="true"></i><span id="display-time">Select time</span></span>
+                                    <i class="bi bi-chevron-down time-trigger-caret" aria-hidden="true"></i>
+                                </button>
+                                <input type="hidden" id="sched-time" name="sched_time" value="">
                             </div>
                         </div>
-                        <div id="time-popover" class="time-popover" style="display: none;">
+                        <div id="time-popover" class="time-popover" role="dialog" aria-label="Select preferred time" style="display: none;">
                             <div class="popover-header">
-                                <h6 class="popover-title mb-0">Select Time</h6>
+                                <span class="popover-title">Select Time</span>
                             </div>
                             <div class="popover-body">
-                                <div class="row">
-                                    <div class="col-4">
-                                        <h6 class="small mb-3">Hour</h6>
-                                        <div id="hour-select" class="hour-select"></div>
-                                    </div>
-                                    <div class="col-2">
-                                        <h6 class="small mb-3">Minute</h6>
-                                        <div id="minute-select" class="minute-select"></div>
-                                    </div>
-                                    <div class="col-4">
-                                        <h6 class="small mb-3">AM/PM</h6>
-                                        <div id="ampm-select" class="ampm-select"></div>
-                                    </div>
+                                <div class="time-column">
+                                    <span class="time-column-label">Hour</span>
+                                    <div id="hour-select" class="time-select-list" role="listbox" aria-label="Hour"></div>
+                                </div>
+                                <div class="time-column">
+                                    <span class="time-column-label">Minute</span>
+                                    <div id="minute-select" class="time-select-list" role="listbox" aria-label="Minute"></div>
+                                </div>
+                                <div class="time-column">
+                                    <span class="time-column-label">AM/PM</span>
+                                    <div id="ampm-select" class="time-select-list" role="listbox" aria-label="AM or PM"></div>
                                 </div>
                             </div>
                             <div class="popover-footer">
-                                <button type="button" id="time-ok" class="btn btn-primary w-100 mb-2">OK</button>
-                                <button type="button" id="time-cancel" class="btn btn-outline-secondary w-100">Cancel</button>
+                                <button type="button" id="time-cancel" class="btn btn-outline-secondary btn-sm">Cancel</button>
+                                <button type="button" id="time-ok" class="btn btn-primary btn-sm">OK</button>
                             </div>
                         </div>
-                        <div class="scheduling-field" style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: center;">
-                            <label class="form-label small">Weight (kg)</label>
-                            <input type="number" id="sched-weight" name="sched_weight" class="form-control form-control-sm" min="0" step="0.5" placeholder="e.g., 5.5">
+                        <div class="scheduling-grid">
+                            <div class="scheduling-field-group">
+                                <label class="form-label small" for="sched-weight">Weight (kg)</label>
+                                <input type="number" id="sched-weight" name="sched_weight" class="form-control form-control-sm" min="0" step="0.5" placeholder="e.g., 5.5">
+                            </div>
                         </div>
                         <label class="form-label mt-3" for="booking-request">Special request <span class="text-body-secondary">(optional)</span></label>
                         <textarea class="form-control" id="booking-request" name="customer_request" rows="3" maxlength="500" placeholder="Add any instructions for our laundry team"></textarea>

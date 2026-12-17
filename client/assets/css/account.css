@@ -410,47 +410,52 @@ body.customer-app { padding-top: 6.5rem; }
 .booking-modal-note { display: flex; align-items: flex-start; gap: .4rem; margin: 1rem 0 0; color: #81909d; font-size: .65rem; }
 .booking-modal-note .bi { color: #5795ab; }
 
-/* Custom time picker popover */
+/* Scheduling and custom time picker */
+.scheduling-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; margin-top: 1rem; }
+.scheduling-field-group { display: flex; flex-direction: column; gap: .35rem; min-width: 0; }
+.time-picker-trigger {
+    display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+    width: 100%; min-height: 2.8rem; padding: .5rem .75rem;
+    border: 1px solid #dce6eb; border-radius: .55rem;
+    background: #fff; color: #142c46; font-size: .8rem; text-align: left;
+    cursor: pointer;
+}
+.time-picker-trigger:hover, .time-picker-trigger:focus-visible { border-color: #2586bf; outline: 0; box-shadow: 0 0 0 2px rgb(37 134 191 / 12%); }
+.time-display { display: inline-flex; align-items: center; }
+.time-trigger-caret { color: #81909d; font-size: .7rem; }
 .time-popover {
-    position: absolute;
-    top: 100%;
+    position: fixed;
+    top: 0;
     left: 0;
-    min-width: 280px;
-    max-width: 320px;
+    width: 300px;
+    max-width: calc(100vw - 24px);
     background: #ffffff;
     border: 1px solid #dce6eb;
     border-radius: .65rem;
-    box-shadow: 0 2rem 4rem rgb(20 44 70 / 20%);
-    z-index: 1050;
-    padding: 1rem;
-    display: none;
+    box-shadow: 0 1rem 2.5rem rgb(20 44 70 / 22%);
+    z-index: 1065;
+    padding: .85rem;
 }
-.time-popover .popover-header {
-    border-bottom: 1px solid #e0e9ed;
-    padding-bottom: .75rem;
-    margin-bottom: .75rem;
-}
-.time-popover .popover-title { margin: 0; font-size: .85rem; color: #142c46; }
-.time-popover .popover-body { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .5rem .75rem; margin-bottom: 1rem; }
-.time-popover .small { color: #667085; font-size: .63rem; }
+.time-popover .popover-header { border-bottom: 1px solid #e0e9ed; padding-bottom: .55rem; margin-bottom: .65rem; }
+.time-popover .popover-title { display: block; font-size: .82rem; font-weight: 700; color: #142c46; }
+.time-popover .popover-body { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .5rem; margin-bottom: .65rem; }
+.time-popover .time-column { min-width: 0; }
+.time-popover .time-column-label { display: block; margin-bottom: .35rem; color: #667085; font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+.time-popover .time-select-list { display: flex; flex-direction: column; gap: .12rem; max-height: 8.5rem; overflow-y: auto; padding-right: .15rem; }
 .time-popover .time-option {
-    padding: .5rem .75rem;
-    border-radius: .4rem;
+    padding: .32rem .4rem;
+    border-radius: .35rem;
     cursor: pointer;
     text-align: center;
     font-size: .75rem;
+    color: #142c46;
     transition: background .15s;
 }
-.time-popover .time-option.is-selected {
-    background: #ebf8ff;
-    color: #142c46;
-}
-.time-popover .time-option:hover:not(.is-selected) {
-    background: #f1f8fd;
-    color: #142c46;
-}
-.time-popover .popover-footer { display: flex; gap: .5rem; justify-content: flex-end; margin-top: .75rem; padding-top: .75rem; border-top: 1px solid #e0e9ed; }
-.time-popover .btn { min-width: 80px; padding: .4rem .8rem; font-size: .73rem; }
+.time-popover .time-option.is-selected { background: #2586bf; color: #fff; }
+.time-popover .time-option:hover:not(.is-selected) { background: #eff7fd; }
+.time-popover .popover-footer { display: flex; gap: .4rem; justify-content: flex-end; padding-top: .6rem; border-top: 1px solid #e0e9ed; }
+.time-popover .popover-footer .btn { min-width: 58px; padding: .32rem .7rem; font-size: .72rem; border-radius: .4rem; }
+@media (max-width: 575.98px) { .scheduling-grid { grid-template-columns: 1fr; } }
 
 @media (max-width: 767.98px) { .customer-machine-grid { grid-template-columns: 1fr; } }
 @media (max-width: 575.98px) {

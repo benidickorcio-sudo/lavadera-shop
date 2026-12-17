@@ -113,14 +113,16 @@ try {
                     $machineState = $db->prepare('SELECT status FROM washing_machines WHERE machine_id=? FOR UPDATE');
                     $machineState->bind_param('i', $machineId);
                     $machineState->execute();
-                    if (($machineState->get_result()->fetch_assoc()['status'] ?? '') !== 'Available' && $current !== $next) {
-                        throw new DomainException('End the current machine cycle before starting the next laundry stage.');
+                    $machineStatus = (string)($machineState->get_result()->fetch_assoc()['status'] ?? '');
+                    if ($machineStatus === 'Maintenance') {
+                        throw new DomainException('The assigned machine is under maintenance. Choose another machine in Machine Management.');
                     }
+                    // The machine running this order's own cycle is legitimately "In Use"; only block when another active order is ahead in the reservation queue.
                     $head = $db->prepare("SELECT order_id FROM laundry_orders WHERE machine_id=? AND order_status NOT IN ('Completed','Cancelled') ORDER BY created_at,order_id LIMIT 1 FOR UPDATE");
                     $head->bind_param('i', $machineId);
                     $head->execute();
                     $headOrderId = (int)($head->get_result()->fetch_assoc()['order_id'] ?? 0);
-                    if ($headOrderId !== $id) {
+                    if ($headOrderId > 0 && $headOrderId !== $id) {
                         throw new DomainException('This reservation is waiting behind an earlier booking on its assigned machine.');
                     }
                 }
@@ -177,8 +179,10 @@ try {
                 }
 
                 $machineReleased = $releaseWasher || $releaseDryer;
-                $queueLane = $machineReleased ? null : ($order['queue_lane'] ?? null);
-                $queuePosition = $machineReleased ? null : ($order['queue_position'] === null ? null : (int)$order['queue_position']);
+                $startingCycle = in_array($next, ['Washing', 'Drying'], true);
+                $clearQueue = $machineReleased || $startingCycle;
+                $queueLane = $clearQueue ? null : ($order['queue_lane'] ?? null);
+                $queuePosition = $clearQueue ? null : ($order['queue_position'] === null ? null : (int)$order['queue_position']);
 
                 if ($waitForDryer) {
                     $next = 'Waiting for Dryer';
