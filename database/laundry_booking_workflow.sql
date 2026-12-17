@@ -87,5 +87,5 @@ CREATE TABLE IF NOT EXISTS laundry_order_addons (
     CONSTRAINT fk_laundry_order_addons_addon FOREIGN KEY (addon_id) REFERENCES service_addons(addon_id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Use the shop's Beko machine naming consistently.
-UPDATE washing_machines SET machine_name=CONCAT('Beko ',LPAD(machine_id,2,'0')) WHERE machine_id BETWEEN 1 AND 4;
+-- Keep the original numbered machine names consistently across deployments.
+UPDATE washing_machines SET machine_name=CONCAT('Machine ',LPAD(machine_id,2,'0')) WHERE machine_id BETWEEN 1 AND 4;

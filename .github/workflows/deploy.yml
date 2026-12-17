@@ -109,7 +109,7 @@ jobs:
             and docker compose up -d db
             and docker compose exec -T db sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" lavadera_db' < database/laundry_booking_workflow.sql
             and docker compose up -d --build
-            and curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 2 --output /dev/null http://127.0.0.1:8085/client/
+            and curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-all-errors --retry-delay 2 --output /dev/null http://127.0.0.1:8085/client/
             and docker compose ps
             or exit 1
 
