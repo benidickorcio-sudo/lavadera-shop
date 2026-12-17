@@ -96,12 +96,14 @@
                                 <button type="button" id="time-ok" class="btn btn-primary btn-sm">OK</button>
                             </div>
                         </div>
-                        <div class="scheduling-grid">
+                        <!--
+<div class="scheduling-grid">
                             <div class="scheduling-field-group">
                                 <label class="form-label small" for="sched-weight">Weight (kg)</label>
                                 <input type="number" id="sched-weight" name="sched_weight" class="form-control form-control-sm" min="0" step="0.5" placeholder="e.g., 5.5">
                             </div>
                         </div>
+-->
                         <label class="form-label mt-3" for="booking-request">Special request <span class="text-body-secondary">(optional)</span></label>
                         <textarea class="form-control" id="booking-request" name="customer_request" rows="3" maxlength="500" placeholder="Add any instructions for our laundry team"></textarea>
                         <div id="booking-review" class="booking-review"></div>

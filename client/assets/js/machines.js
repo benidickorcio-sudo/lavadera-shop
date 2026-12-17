@@ -131,7 +131,7 @@ function renderReview(){
         if(breakdown.addonTotal>0)lines.push(`<p><strong>Add-ons:</strong> ${money(breakdown.addonTotal)}</p>`);
         if(breakdown.deliveryFee>0)lines.push(`<p><strong>Delivery fee:</strong> ${money(breakdown.deliveryFee)}</p>`);
         if(breakdown.weight>0)lines.push(`<p><strong>Estimated total:</strong> ${money(breakdown.total)}</p>`);
-        else lines.push('<p class="booking-review-note">Enter the weight in kilograms above to auto-compute the price.</p>');
+        else lines.push('<p class="booking-review-note">Final weight and amount will be confirmed onsite when staff weighs your laundry.</p>');
     }
     lines.push('<p class="booking-review-note">Final weight and amount will be confirmed onsite when staff weighs your laundry.</p>');
     bookingReview.innerHTML=lines.join('');
