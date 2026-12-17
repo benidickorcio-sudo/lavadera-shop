@@ -162,13 +162,7 @@ try {
                 o.queue_lane,
                 o.queue_position,
                 o.confirmed_at,
-<<<<<<< HEAD
                 o.scheduled_at,
-=======
-                o.feedback_rating,
-                o.feedback_comment,
-                o.feedback_at,
->>>>>>> 0b2b5a8d10f492146ed0afd94847f272a44947af
                 u.full_name,
                 s.service_name,
                 s.price service_price,
@@ -178,7 +172,8 @@ try {
                 wm.machine_name washer_name,
                 dm.machine_name dryer_name,
                 o.feedback_rating,
-                o.feedback_comment
+                o.feedback_comment,
+                o.feedback_at
             FROM laundry_orders o
             LEFT JOIN users u ON u.user_id = o.user_id
             LEFT JOIN services s ON s.service_id = o.service_id
